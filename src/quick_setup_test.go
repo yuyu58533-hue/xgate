@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -158,7 +159,7 @@ func TestQuickSetupReusesCertificateWithoutChangingManagementOrigin(t *testing.T
 	cert, key := signedQuickFixture(t, root)
 	d := &DomainRegistry{dir: root, values: []RegisteredDomain{{Domain: "node.example.com", CertFile: cert, KeyFile: key}}}
 	reused := false
-	entry, err := d.quickCertificate("node.example.com", func(string) { reused = true })
+	entry, err := d.quickCertificateContext(context.Background(), "node.example.com", func(string) { reused = true })
 	if err != nil || !reused || entry.SourceCert != cert || getWebSettings().PublicHost != before.PublicHost {
 		t.Fatal("certificate reuse changed management origin or tried ACME", entry, err)
 	}
@@ -179,7 +180,7 @@ func TestQuickSetupReusesCertificateWithoutChangingManagementOrigin(t *testing.T
 	}
 	// A simultaneous domain operation must return promptly, not overlap issuance.
 	d.operation.Lock()
-	_, err = d.quickCertificate(entry.Domain, func(string) {})
+	_, err = d.quickCertificateContext(context.Background(), entry.Domain, func(string) {})
 	d.operation.Unlock()
 	if err == nil {
 		t.Fatal("concurrent certificate operation accepted")
@@ -276,7 +277,7 @@ func TestQuickSetupCoreFailureCompletesEveryStep(t *testing.T) {
 	n := &Native{dir: m.workDir, store: &nativeStore{}, proc: &coreProc{bin: "/bin/false", dir: m.workDir}}
 	usePanel(t, n)
 	job := quickFixtureJob(m)
-	m.runQuickSetup(job, nil, "")
+	m.runQuickSetupContext(context.Background(), job, nil, "")
 	view := job.View()
 	if view.Status != "failed" || view.Done != view.Total || len(m.tunnels) != 0 {
 		t.Fatal("failed setup left pending steps or partially created nodes", view)

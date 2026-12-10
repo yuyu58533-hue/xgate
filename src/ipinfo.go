@@ -220,31 +220,6 @@ func infoASN(raw json.RawMessage) uint32 {
 	return uint32(value)
 }
 
-func attributeOf(v IPInfo, reportedType string) string {
-	if v.Hosting != nil && *v.Hosting {
-		return "数据中心 / 机房"
-	}
-	if v.Mobile != nil && *v.Mobile {
-		return "移动网络"
-	}
-	switch strings.ToLower(reportedType) {
-	case "hosting":
-		return "数据中心 / 机房"
-	case "isp":
-		return "运营商网络（住宅未确认）"
-	case "education":
-		return "教育网络"
-	case "government":
-		return "政府网络"
-	case "business":
-		return "企业网络"
-	}
-	if v.Hosting != nil && v.Mobile != nil && !*v.Hosting && !*v.Mobile {
-		return "非机房 / 非移动（住宅未确认）"
-	}
-	return "未知（来源未提供分类）"
-}
-
 func normalizeIPType(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "isp":
