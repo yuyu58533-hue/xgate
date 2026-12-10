@@ -158,9 +158,6 @@ func (m *Manager) quickSingBox() (*Native, error) {
 
 // Keep certificates dedicated to node publishing. Changing the management
 // origin mid-job would interrupt authentication and progress polling.
-func (d *DomainRegistry) quickCertificate(domain string, progress func(string)) (RegisteredDomain, error) {
-	return d.quickCertificateContext(context.Background(), domain, progress)
-}
 
 func (d *DomainRegistry) quickCertificateContext(parent context.Context, domain string, progress func(string)) (RegisteredDomain, error) {
 	if !d.operation.TryLock() {
@@ -288,10 +285,6 @@ func (m *Manager) quickTargets(job *Job, templateID int) []quickTarget {
 		}
 	}
 	return targets
-}
-
-func (m *Manager) runQuickSetup(job *Job, domains *DomainRegistry, domain string) {
-	m.runQuickSetupContext(context.Background(), job, domains, domain)
 }
 
 func (m *Manager) runQuickSetupContext(ctx context.Context, job *Job, domains *DomainRegistry, domain string) {

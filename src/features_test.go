@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/tls"
@@ -144,7 +145,7 @@ func TestUnlimitedSlotsPreserveOldSubnets(t *testing.T) {
 		}
 		seen[cidr] = true
 		m.tunnels[slot] = tunnel
-		if slot <= 255 && cidr != tunnel.subnet()+".0/30" {
+		if slot <= 255 && cidr != fmt.Sprintf("10.%d.%d.0/30", instBase, slot) {
 			t.Fatal("legacy subnet changed")
 		}
 	}

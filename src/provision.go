@@ -93,10 +93,6 @@ func (m *Manager) Provision(req ProvisionRequest) (*Job, error) {
 	return job, nil
 }
 
-func (m *Manager) runProvision(job *Job, picks []Node, templateID int) {
-	m.runProvisionOrdered(job, picks, templateID, m.reserveOrders(len(picks)))
-}
-
 func (m *Manager) runProvisionOrdered(job *Job, picks []Node, templateID int, firstOrder uint64) {
 	defer job.Finish()
 	steps := make([]int, len(picks))

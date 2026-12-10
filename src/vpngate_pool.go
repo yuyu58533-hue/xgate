@@ -160,10 +160,6 @@ func fetchGatePool(ctx context.Context) ([]Node, error) {
 	return out, nil
 }
 
-func resolveNodeProfile(node Node, dir string) (Node, error) {
-	return resolveNodeProfileContext(context.Background(), node, dir)
-}
-
 func resolveNodeProfileContext(parent context.Context, node Node, dir string) (Node, error) {
 	if node.Config != "" {
 		return node, validateVPNProfile(node.Config)
