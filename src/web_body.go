@@ -138,7 +138,6 @@ const indexHTMLBodyMain = `<div class="jobs" id="jobs"></div>
           <option value="ws">WebSocket</option>
           <option value="grpc">gRPC</option>
           <option value="httpupgrade">HTTPUpgrade</option>
-          <option value="xhttp">XHTTP h3（QUIC/UDP，强制 TLS）</option>
         </select>
       </label>
       <label class="f">

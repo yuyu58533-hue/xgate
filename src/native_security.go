@@ -88,7 +88,7 @@ func certFingerprint(certFile string) (string, error) {
 var (
 	// udp 只对 Hysteria2/TUIC 有意义（见 inbound_spec.go 的串联校验），
 	// VLESS/Trojan 仍走 tcp/ws/grpc/httpupgrade。
-	nativeNetworks   = map[string]bool{"tcp": true, "ws": true, "grpc": true, "httpupgrade": true, "xhttp": true, "udp": true}
+	nativeNetworks   = map[string]bool{"tcp": true, "ws": true, "grpc": true, "httpupgrade": true, "udp": true}
 	nativeSecurities = map[string]bool{"none": true, "tls": true, "reality": true}
 )
 

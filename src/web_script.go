@@ -416,9 +416,9 @@ function syncNodeForm(){
   const secSel = $('#nsec');
   for(const o of secSel.options){
     if(o.value === 'reality') o.disabled = !realityOK;
-    if(o.value === 'none') o.disabled = isRelay || net === 'xhttp';
+    if(o.value === 'none') o.disabled = isRelay;
   }
-  if(isRelay || net === 'xhttp') secSel.value = 'tls';
+  if(isRelay) secSel.value = 'tls';
   if(secSel.value === 'reality' && !realityOK) secSel.value = 'none';
 
   const cur = secSel.value;
@@ -433,7 +433,7 @@ $('#ncertwrap').hidden = cur !== 'tls' || $('#ncertificate').value !== 'manual';
   $('#nvisionwrap').hidden = !visionOK;
   if(!visionOK) $('#nvision').checked = false;
 
-  const needPath = net === 'ws' || net === 'httpupgrade' || net === 'xhttp' || net === 'grpc';
+  const needPath = net === 'ws' || net === 'httpupgrade' || net === 'grpc';
   $('#npathwrap').hidden = !needPath;
   $('#npathlabel').textContent = net === 'grpc' ? '服务名' : '路径';
 

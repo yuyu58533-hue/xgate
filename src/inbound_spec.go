@@ -57,8 +57,8 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 	}
 	security := strings.ToLower(strings.TrimSpace(spec.Security))
 	if security == "" {
-		// 串联协议与 XHTTP h3 专版都强制 TLS，默认就给 tls。
-		if isRelayProtocol(proto) || network == "xhttp" {
+		// 串联协议强制 TLS，默认就给 tls。
+		if isRelayProtocol(proto) {
 			security = "tls"
 		} else {
 			security = "none"
@@ -75,19 +75,6 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 		}
 		if security != "tls" {
 			return nil, fmt.Errorf("%s 必须用 TLS，不支持 %s", proto, security)
-		}
-		if spec.Vision {
-			return nil, fmt.Errorf("xtls-rprx-vision 只能用于 VLESS + TCP + TLS/REALITY")
-		}
-	}
-	// XHTTP h3 专版：只给 VLESS/Trojan，QUIC 之上强制 TLS，
-	// none/REALITY 都不成立，Vision 也不能套（visionCapable 已挡）。
-	if network == "xhttp" {
-		if proto != "vless" && proto != "trojan" {
-			return nil, fmt.Errorf("XHTTP 只支持 VLESS/Trojan，不支持 %s", proto)
-		}
-		if security != "tls" {
-			return nil, fmt.Errorf("XHTTP h3 必须用 TLS，不支持 %s", security)
 		}
 		if spec.Vision {
 			return nil, fmt.Errorf("xtls-rprx-vision 只能用于 VLESS + TCP + TLS/REALITY")
@@ -113,7 +100,7 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 	path := strings.TrimSpace(spec.Path)
 	if path == "" {
 		switch network {
-		case "ws", "httpupgrade", "xhttp":
+		case "ws", "httpupgrade":
 			path = "/" + randomHex(6)
 		case "grpc":
 			path = randomHex(6)

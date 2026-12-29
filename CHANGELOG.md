@@ -1,9 +1,8 @@
 # 更新记录
 
-## 未发布 — XHTTP/Naive h3 QUIC/UDP 专版
+## 未发布 — Naive h3 QUIC/UDP 专版
 
 - 新增 Naive h3 入站（sing-box naive，UDP/QUIC、强制 TLS、alpn=h3）：串联协议同 Hy2/TUIC，绑出口走出口、未绑走本地 8500 上游；分享链接 `naive+https://`，自签带 insecure + pinSHA256。
-- VLESS/Trojan 新增 XHTTP h3 传输（强制 TLS、path 随机生成）：sing-box 无 XHTTP transport，服务端用 quic transport 做 QUIC 入站，链接按 `type=xhttp&alpn=h3&mode=packet-up` 输出；与 Xray XHTTP 线协议不互通，能连的是支持 sing-box quic transport 的客户端。
 
 ## v0.3.2 — Hy2 分享链接补齐参数
 

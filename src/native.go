@@ -631,12 +631,6 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 	switch net {
 	case "ws", "httpupgrade", "xhttp":
 		q.Set("path", ib.Path)
-		if net == "xhttp" {
-			// h3 专版：客户端按 XHTTP packet-up + alpn=h3 导入。
-			// 兼容边界见 buildSingBoxConfig 的 quic transport 注释。
-			q.Set("alpn", "h3")
-			q.Set("mode", "packet-up")
-		}
 		if ib.Host != "" {
 			q.Set("host", ib.Host)
 		}
