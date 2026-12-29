@@ -1,6 +1,6 @@
 # 更新记录
 
-## 未发布 — Naive h3 QUIC/UDP 专版
+## v0.3.3 — Naive h3 QUIC/UDP 专版
 
 - 新增 Naive h3 入站（sing-box naive，UDP/QUIC、强制 TLS、alpn=h3）：串联协议同 Hy2/TUIC，绑出口走出口、未绑走本地 8500 上游；分享链接 `naive+https://`，自签带 insecure + pinSHA256。
 

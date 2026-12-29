@@ -19,7 +19,7 @@ VPN Gate 不属于 Miku Gate。节点数量、国家、在线时间随时变化�
 <p align="center"><img src="src/assets/miku-hero-v1.png" alt="Miku Gate 插画" width="260"></p>
 <h2 align="center">世界，等你连接。</h2>
 
-**代码版本：v0.3.2**，正式状态以 [Releases](https://github.com/yuyu58533-hue/xgate/releases/latest) 为准。支持 Linux amd64 / arm64；完整安装包已编译，VPS 无需安装 Go。
+**代码版本：v0.3.3**，正式状态以 [Releases](https://github.com/yuyu58533-hue/xgate/releases/latest) 为准。支持 Linux amd64 / arm64；完整安装包已编译，VPS 无需安装 Go。
 
 ## 先选一种安装方式，不要把下面的命令全部执行
 
