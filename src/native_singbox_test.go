@@ -17,9 +17,9 @@ func TestClientLandingsSingBox(t *testing.T) {
 	}
 }
 
-func TestSingBoxRejectsXHTTP(t *testing.T) {
-	_, err := buildSingBoxConfig([]*nativeInbound{{Enable: true, Protocol: "vless", Network: "xhttp"}}, nil)
+func TestSingBoxXHTTPNeedsTLS(t *testing.T) {
+	_, err := buildSingBoxConfig([]*nativeInbound{{Enable: true, Protocol: "vless", Network: "xhttp", Security: "none"}}, nil)
 	if err == nil {
-		t.Fatal("unsupported transport accepted")
+		t.Fatal("xhttp without tls accepted")
 	}
 }

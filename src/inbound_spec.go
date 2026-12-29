@@ -18,7 +18,7 @@ type normalizedSpec struct {
 	Flow     string
 }
 
-// isRelayProtocol 判断是不是串联输出协议：Hysteria2 / TUIC。
+// isRelayProtocol 判断是不是串联输出协议：Hysteria2 / TUIC / Naive(h3)。
 //
 // 这两个协议只有 sing-box 能做服务端入站（Xray 入站没有它们），
 // 而且它们自带 UDP/QUIC 传输、强制 TLS，不能套 ws/grpc/REALITY/Vision。
@@ -26,7 +26,7 @@ type normalizedSpec struct {
 // （默认是 AimiliVPN 式本地 8500，见 relayUpstream），
 // 绑了具体出口时则走该出口的隧道 SOCKS。
 func isRelayProtocol(proto string) bool {
-	return proto == "hysteria2" || proto == "tuic"
+	return proto == "hysteria2" || proto == "tuic" || proto == "naive"
 }
 
 // normalizeInboundSpec 校验协议组合并补上默认值。
@@ -57,7 +57,8 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 	}
 	security := strings.ToLower(strings.TrimSpace(spec.Security))
 	if security == "" {
-		if isRelayProtocol(proto) {
+		// 串联协议与 XHTTP h3 专版都强制 TLS，默认就给 tls。
+		if isRelayProtocol(proto) || network == "xhttp" {
 			security = "tls"
 		} else {
 			security = "none"
@@ -74,6 +75,19 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 		}
 		if security != "tls" {
 			return nil, fmt.Errorf("%s 必须用 TLS，不支持 %s", proto, security)
+		}
+		if spec.Vision {
+			return nil, fmt.Errorf("xtls-rprx-vision 只能用于 VLESS + TCP + TLS/REALITY")
+		}
+	}
+	// XHTTP h3 专版：只给 VLESS/Trojan，QUIC 之上强制 TLS，
+	// none/REALITY 都不成立，Vision 也不能套（visionCapable 已挡）。
+	if network == "xhttp" {
+		if proto != "vless" && proto != "trojan" {
+			return nil, fmt.Errorf("XHTTP 只支持 VLESS/Trojan，不支持 %s", proto)
+		}
+		if security != "tls" {
+			return nil, fmt.Errorf("XHTTP h3 必须用 TLS，不支持 %s", security)
 		}
 		if spec.Vision {
 			return nil, fmt.Errorf("xtls-rprx-vision 只能用于 VLESS + TCP + TLS/REALITY")
@@ -99,7 +113,7 @@ func normalizeInboundSpec(spec NewInboundSpec, used map[int]bool) (*normalizedSp
 	path := strings.TrimSpace(spec.Path)
 	if path == "" {
 		switch network {
-		case "ws", "httpupgrade":
+		case "ws", "httpupgrade", "xhttp":
 			path = "/" + randomHex(6)
 		case "grpc":
 			path = randomHex(6)

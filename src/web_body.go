@@ -127,17 +127,18 @@ const indexHTMLBodyMain = `<div class="jobs" id="jobs"></div>
           <option value="trojan">Trojan</option>
           <option value="hysteria2">Hysteria2（仅 sing-box，串联 8500 出口）</option>
           <option value="tuic">TUIC（仅 sing-box，串联 8500 出口）</option>
+          <option value="naive">Naive h3（仅 sing-box，QUIC/UDP，串联 8500 出口）</option>
         </select>
       </label>
       <label class="f">
         <span>传输</span>
         <select id="nnet">
           <option value="tcp">TCP</option>
-          <option value="udp">UDP（仅 Hysteria2/TUIC）</option>
+          <option value="udp">UDP（仅 Hysteria2/TUIC/Naive）</option>
           <option value="ws">WebSocket</option>
           <option value="grpc">gRPC</option>
           <option value="httpupgrade">HTTPUpgrade</option>
-          <option value="xhttp">XHTTP</option>
+          <option value="xhttp">XHTTP h3（QUIC/UDP，强制 TLS）</option>
         </select>
       </label>
       <label class="f">

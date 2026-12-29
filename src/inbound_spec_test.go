@@ -38,7 +38,10 @@ func TestNormalizeInboundSpecRejects(t *testing.T) {
 	}{
 		{"未知协议", NewInboundSpec{Protocol: "ss", Port: 1}, nil},
 		{"未知传输", NewInboundSpec{Network: "quic", Port: 1}, nil},
-		{"XHTTP 已移除", NewInboundSpec{Network: "xhttp", Port: 1}, nil},
+		{"XHTTP 配 none", NewInboundSpec{Network: "xhttp", Security: "none", Port: 1}, nil},
+		{"XHTTP 配 reality", NewInboundSpec{Network: "xhttp", Security: "reality", Port: 1}, nil},
+		{"Naive 配 tcp", NewInboundSpec{Protocol: "naive", Network: "tcp", Port: 1}, nil},
+		{"Naive 配 none", NewInboundSpec{Protocol: "naive", Security: "none", Port: 1}, nil},
 		{"未知安全层", NewInboundSpec{Security: "xtls", Port: 1}, nil},
 		{"REALITY 配 ws", NewInboundSpec{Network: "ws", Security: "reality", Port: 1}, nil},
 		{"端口占用", NewInboundSpec{Port: 443}, map[int]bool{443: true}},

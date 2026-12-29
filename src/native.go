@@ -548,7 +548,7 @@ type NewInboundSpec struct {
 // VMess 已移除：不在此列，建 VMess 会直接报不支持；升级后残留的
 // VMess 入站也不会再生成运行配置（见 buildSingBoxConfig 的跳过逻辑）。
 // Hysteria2/TUIC 是 sing-box 的串联输出协议（见 inbound_spec.go）。
-var nativeProtocols = map[string]bool{"vless": true, "trojan": true, "hysteria2": true, "tuic": true}
+var nativeProtocols = map[string]bool{"vless": true, "trojan": true, "hysteria2": true, "tuic": true, "naive": true}
 
 // CreateInbound 新建一个入站，端口留空时随机分配。
 func (n *Native) CreateInbound(spec NewInboundSpec, tunnels []*Tunnel) (*CreatedInbound, error) {
@@ -631,6 +631,12 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 	switch net {
 	case "ws", "httpupgrade", "xhttp":
 		q.Set("path", ib.Path)
+		if net == "xhttp" {
+			// h3 专版：客户端按 XHTTP packet-up + alpn=h3 导入。
+			// 兼容边界见 buildSingBoxConfig 的 quic transport 注释。
+			q.Set("alpn", "h3")
+			q.Set("mode", "packet-up")
+		}
 		if ib.Host != "" {
 			q.Set("host", ib.Host)
 		}
@@ -708,6 +714,25 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 			}
 		}
 		return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.User(c.Password).String(), addressHost, ib.Port, hq.Encode(), frag)
+	}
+	if ib.Protocol == "naive" {
+		// Naive h3 专版链接：naive+https，username 用客户端 Email。
+		// 自签证书带 insecure + pinSHA256（同 Hy2 写法）；注意
+		// Naive 客户端按浏览器规则拒收超长有效期的自签证书，
+		// 正式域名证书最稳。
+		nq := url.Values{}
+		nq.Set("security", "tls")
+		nq.Set("alpn", "h3")
+		if ib.TLS != nil && ib.TLS.ServerName != "" {
+			nq.Set("sni", ib.TLS.ServerName)
+		}
+		if ib.TLS != nil && ib.TLS.SelfSigned {
+			nq.Set("insecure", "1")
+			if ib.TLS.CertSha256 != "" {
+				nq.Set("pinSHA256", ib.TLS.CertSha256)
+			}
+		}
+		return fmt.Sprintf("naive+https://%s:%s@%s:%d?%s#%s", url.QueryEscape(c.Email), url.QueryEscape(c.Password), addressHost, ib.Port, nq.Encode(), frag)
 	}
 	if ib.Protocol == "tuic" {
 		tq := url.Values{}

@@ -164,13 +164,23 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 				if !client.Enable {
 					continue
 				}
-				if ib.Protocol == "hysteria2" {
+				switch ib.Protocol {
+				case "hysteria2":
 					users = append(users, map[string]any{"password": client.Password})
-				} else {
+				case "naive":
+					// Naive 用 username+password，username 取客户端 Email。
+					users = append(users, map[string]any{"username": client.Email, "password": client.Password})
+				default:
 					users = append(users, map[string]any{"uuid": client.ID, "password": client.Password})
 				}
 			}
 			in["users"] = users
+			if ib.Protocol == "naive" {
+				// h3 专版：只开 UDP（QUIC/HTTP3），不开 TCP h2；
+				// TLS alpn 锁 h3，客户端必须按 h3 拨号。
+				in["network"] = []string{"udp"}
+				in["tls"].(map[string]any)["alpn"] = []string{"h3"}
+			}
 			if ib.Protocol == "tuic" {
 				// 注意：udp_relay_mode 是 TUIC 客户端出站的字段，
 				// 服务端入站没有它，写上 sing-box check 会直接报
@@ -204,8 +214,8 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 			}
 			continue
 		}
-		if ib.netOrTCP() == "xhttp" {
-			return nil, fmt.Errorf("节点 %s 使用 XHTTP，sing-box 不支持此传输，请改用 ws/grpc/tcp", ib.Remark)
+		if ib.netOrTCP() == "xhttp" && (ib.Security != "tls" || ib.TLS == nil) {
+			return nil, fmt.Errorf("节点 %s：XHTTP h3 必须配 TLS 证书", ib.Remark)
 		}
 		in := map[string]any{"type": ib.Protocol, "tag": ib.tag(), "listen": "0.0.0.0", "listen_port": ib.Port}
 		users := []any{}
@@ -226,7 +236,11 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 		}
 		in["users"] = users
 		if ib.Security == "tls" && ib.TLS != nil {
-			in["tls"] = map[string]any{"enabled": true, "server_name": ib.TLS.ServerName, "certificate_path": ib.TLS.CertFile, "key_path": ib.TLS.KeyFile}
+			tlsConf := map[string]any{"enabled": true, "server_name": ib.TLS.ServerName, "certificate_path": ib.TLS.CertFile, "key_path": ib.TLS.KeyFile}
+			if ib.netOrTCP() == "xhttp" {
+				tlsConf["alpn"] = []string{"h3"}
+			}
+			in["tls"] = tlsConf
 		}
 		if ib.Security == "reality" && ib.Reality != nil {
 			host, port, err := net.SplitHostPort(ib.Reality.Dest)
@@ -248,6 +262,16 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 			in["transport"] = map[string]any{"type": "grpc", "service_name": strings.TrimPrefix(ib.Path, "/")}
 		case "httpupgrade":
 			in["transport"] = map[string]any{"type": "httpupgrade", "path": ib.Path, "host": ib.Host}
+		case "xhttp":
+			// 兼容边界：sing-box 没有 XHTTP transport（http transport
+			// 只做 h1/h2 的 path/host，没有 packet-up 语义），
+			// 这里用 sing-box 的 quic transport 做 h3/QUIC 入站，
+			// shareLink 按 type=xhttp&alpn=h3&mode=packet-up 输出。
+			// 这不是 Xray XHTTP 的线协议：Xray 客户端的 packet-up
+			// 是 HTTP/3 请求分片，quic transport 是原始 QUIC 流，
+			// 两者不互通；能连的是支持 sing-box quic transport 的
+			// 客户端。path 只进分享链接，服务端不校验。
+			in["transport"] = map[string]any{"type": "quic"}
 		}
 		ins = append(ins, in)
 		for _, client := range ib.Clients {

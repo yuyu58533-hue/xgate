@@ -408,17 +408,17 @@ function syncNodeForm(){
 
   // Hysteria2/TUIC 是 UDP/QUIC + 强制 TLS 的串联入站，只在 sing-box 下能建：
   // 传输锁死 UDP，安全锁死 TLS，其他选项全禁掉，免得用户配出后端会拒绝的组合。
-  const isRelay = proto === 'hysteria2' || proto === 'tuic';
-  for(const option of $('#nnet').options){ option.disabled = isRelay ? option.value !== 'udp' : (view.backend === 'sing-box' || view.backend === 's-ui') && option.value === 'xhttp'; }
+  const isRelay = proto === 'hysteria2' || proto === 'tuic' || proto === 'naive';
+  for(const option of $('#nnet').options){ option.disabled = isRelay ? option.value !== 'udp' : false; }
   if(isRelay){ $('#nnet').value = 'udp'; net = 'udp'; }
   if($('#nnet').selectedOptions[0].disabled) { $('#nnet').value = 'tcp'; net = 'tcp'; }
-  const realityOK = !isRelay && (net === 'tcp' || net === 'xhttp' || net === 'grpc');
+  const realityOK = !isRelay && (net === 'tcp' || net === 'grpc');
   const secSel = $('#nsec');
   for(const o of secSel.options){
     if(o.value === 'reality') o.disabled = !realityOK;
-    if(o.value === 'none') o.disabled = isRelay;
+    if(o.value === 'none') o.disabled = isRelay || net === 'xhttp';
   }
-  if(isRelay) secSel.value = 'tls';
+  if(isRelay || net === 'xhttp') secSel.value = 'tls';
   if(secSel.value === 'reality' && !realityOK) secSel.value = 'none';
 
   const cur = secSel.value;
