@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
-	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -169,13 +167,13 @@ func TestQuickSetupReusesCertificateWithoutChangingManagementOrigin(t *testing.T
 		t.Fatal("domain setup used wrong certificate", tls, err)
 	}
 	normalized, err := normalizeInboundSpec(spec, nil)
-	if err != nil || normalized.Flow != "xtls-rprx-vision" {
-		t.Fatal("TLS Vision not enabled", normalized, err)
+	if err != nil || normalized.Protocol != "naive" || normalized.Network != "udp" || normalized.Flow != "" {
+		t.Fatal("domain setup is not Naive h3", normalized, err)
 	}
 	ib := &nativeInbound{ID: 1, Port: 30001, Protocol: spec.Protocol, Network: spec.Network, Security: spec.Security, TLS: tls}
 	client := nativeClient{ID: fixtureUUID, Enable: true, Flow: normalized.Flow}
 	u, err := url.Parse(shareLink(ib, client, "192.0.2.1"))
-	if err != nil || u.Query().Get("security") != "tls" || u.Query().Get("flow") != "xtls-rprx-vision" || u.Query().Get("sni") != entry.Domain {
+	if err != nil || u.Scheme != "naive+https" || u.Query().Get("sni") != entry.Domain {
 		t.Fatal("wrong domain sharing parameters", u, err)
 	}
 	// A simultaneous domain operation must return promptly, not overlap issuance.
@@ -187,13 +185,13 @@ func TestQuickSetupReusesCertificateWithoutChangingManagementOrigin(t *testing.T
 	}
 }
 
-func TestQuickSetupRealityNeedsNoCertificate(t *testing.T) {
+func TestQuickSetupHysteria2NeedsNoCertificate(t *testing.T) {
 	spec := quickInboundSpec("", RegisteredDomain{})
 	ns, err := normalizeInboundSpec(spec, nil)
-	if err != nil || ns.Security != "reality" || ns.Protocol != "vless" || ns.Network != "tcp" || ns.Flow != "xtls-rprx-vision" || spec.CertFile != "" || spec.ServerName != "" {
+	if err != nil || ns.Security != "tls" || ns.Protocol != "hysteria2" || ns.Network != "udp" || ns.Flow != "" || spec.CertFile != "" || spec.ServerName != "" {
 		t.Fatal("wrong domain-free setup", spec, ns, err)
 	}
-	n := &Native{store: &nativeStore{NextID: 2, Inbounds: []*nativeInbound{{ID: 1, Enable: true, Protocol: "vless", Network: "tcp", Security: "reality", Remark: spec.Remark, Reality: &realityConfig{PublicKey: "fixture"}, Clients: []nativeClient{{Enable: true, Flow: ns.Flow}}}}}}
+	n := &Native{store: &nativeStore{NextID: 2, Inbounds: []*nativeInbound{{ID: 1, Enable: true, Protocol: "hysteria2", Network: "udp", Security: "tls", Remark: spec.Remark, TLS: &tlsConfig{SelfSigned: true}, Clients: []nativeClient{{Enable: true}}}}}}
 	for i := 0; i < 2; i++ {
 		id, err := n.quickTemplate(spec, nil)
 		if err != nil || id != 1 || len(n.store.Inbounds) != 1 {
@@ -218,11 +216,7 @@ func TestQuickSetupWithOfficialSingBoxValidator(t *testing.T) {
 		}
 		ib := &nativeInbound{ID: 1, Port: ns.Port, Protocol: ns.Protocol, Network: ns.Network, Security: ns.Security, Enable: true, Clients: []nativeClient{{ID: fixtureUUID, Email: "fixture", Flow: ns.Flow, Enable: true}}}
 		if domain == "" {
-			pair, err := ecdh.X25519().GenerateKey(rand.Reader)
-			if err != nil {
-				t.Fatal(err)
-			}
-			ib.Reality = &realityConfig{Dest: "www.tesla.com:443", ServerNames: []string{"www.tesla.com"}, PrivateKey: base64.RawURLEncoding.EncodeToString(pair.Bytes()), PublicKey: base64.RawURLEncoding.EncodeToString(pair.PublicKey().Bytes()), ShortIDs: []string{randomShortID()}, Fingerprint: "chrome"}
+			ib.TLS, err = buildTLS(root, spec)
 		} else {
 			ib.TLS, err = buildTLS(root, spec)
 		}

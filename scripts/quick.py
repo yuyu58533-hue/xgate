@@ -85,7 +85,7 @@ def subscriptions(panel=None, include_links=True):
 def choose_domain():
     if not os.isatty(0):
         raise RuntimeError('非交互安装请指定 --no-domain 或 --domain node.example.com')
-    print('是否为节点绑定域名？已有证书会自动复用；暂不绑定使用 Reality。')
+    print('是否为节点绑定域名？已有证书会自动复用；暂不绑定使用 Hysteria2。')
     answer = input('节点域名（直接回车暂不绑定）：').strip().lower().rstrip('.')
     c.require(not answer or c.valid_domain(answer), '请只填域名，例如 node.example.com')
     return answer

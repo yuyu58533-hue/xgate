@@ -121,8 +121,8 @@ func TestDev40RetargetQuickDomainKeepsIdentityAndCustomNodes(t *testing.T) {
 	if custom.Reality.PublicKey != "custom" || custom.TLS != nil {
 		t.Fatal("customized entry overwritten")
 	}
-	if count := retargetQuickFamily(store, 7, quickInboundSpec("", RegisteredDomain{}), nil, &realityConfig{PublicKey: "new"}); count != 2 || clone.Security != "reality" || clone.TLS != nil {
-		t.Fatal("domain unbind did not return family to Reality")
+	if count := retargetQuickFamily(store, 7, quickInboundSpec("", RegisteredDomain{}), &tlsConfig{SelfSigned: true}, nil); count != 2 || clone.Protocol != "hysteria2" || clone.Network != "udp" || clone.Clients[0].Flow != "" {
+		t.Fatal("domain unbind did not return family to Hysteria2")
 	}
 }
 

@@ -198,7 +198,7 @@ func (d *DomainRegistry) quickCertificateContext(parent context.Context, domain 
 	ctx, cancel := context.WithTimeout(parent, 4*time.Minute)
 	defer cancel()
 	if err := cmdRun(exec.CommandContext(ctx, "certbot", args...)); err != nil {
-		return RegisteredDomain{}, fmt.Errorf("证书暂未申请成功，请检查域名解析和 80 端口后重试；也可以暂不绑定域名，使用 Reality。")
+		return RegisteredDomain{}, fmt.Errorf("证书暂未申请成功，请检查域名解析和 80 端口后重试；也可以暂不绑定域名，使用 Hysteria2。")
 	}
 	choice, err := certificateChoice(filepath.Join("/etc/letsencrypt/live", domain, "fullchain.pem"), filepath.Join("/etc/letsencrypt/live", domain, "privkey.pem"), "Certbot")
 	if err != nil {
@@ -207,12 +207,14 @@ func (d *DomainRegistry) quickCertificateContext(parent context.Context, domain 
 	return d.keepCertificate(choice, domain)
 }
 
+// 一键入口只出 Naive / Hysteria2：绑了域名走 Naive h3（真证书），
+// 没域名走 Hysteria2（自签证书 + pinSHA256），不再出 VLESS。
 func quickInboundSpec(domain string, cert RegisteredDomain) NewInboundSpec {
-	spec := NewInboundSpec{Protocol: "vless", Network: "tcp", Security: "reality", Vision: true, Remark: "Miku 一键 · Reality"}
+	spec := NewInboundSpec{Protocol: "hysteria2", Network: "udp", Security: "tls", Remark: "Miku 一键 · Hysteria2"}
 	if domain != "" {
-		spec.Security, spec.ServerName = "tls", domain
+		spec.Protocol, spec.ServerName = "naive", domain
 		spec.CertFile, spec.KeyFile = cert.CertFile, cert.KeyFile
-		spec.Remark = "Miku 一键 · " + domain
+		spec.Remark = "Miku 一键 · Naive · " + domain
 	}
 	return spec
 }
@@ -220,16 +222,13 @@ func quickInboundSpec(domain string, cert RegisteredDomain) NewInboundSpec {
 func (n *Native) quickTemplate(spec NewInboundSpec, tunnels []*Tunnel) (int, error) {
 	n.mu.Lock()
 	for _, ib := range n.store.Inbounds {
-		if !ib.Enable || ib.BoundTo != "" || ib.AutoExitOrder != 0 || ib.Remark != spec.Remark || ib.Protocol != "vless" || ib.netOrTCP() != "tcp" || ib.securityOrNone() != spec.Security {
+		if !ib.Enable || ib.BoundTo != "" || ib.AutoExitOrder != 0 || ib.Remark != spec.Remark || ib.Protocol != spec.Protocol || ib.netOrTCP() != spec.Network || ib.securityOrNone() != spec.Security {
 			continue
 		}
-		if len(ib.Clients) != 1 || !ib.Clients[0].Enable || ib.Clients[0].BoundTo != "" || ib.Clients[0].Flow != "xtls-rprx-vision" {
+		if len(ib.Clients) != 1 || !ib.Clients[0].Enable || ib.Clients[0].BoundTo != "" || ib.Clients[0].Flow != "" {
 			continue
 		}
-		if spec.Security == "tls" && (ib.TLS == nil || ib.TLS.SelfSigned || ib.TLS.ServerName != spec.ServerName || ib.TLS.CertFile != spec.CertFile || ib.TLS.KeyFile != spec.KeyFile) {
-			continue
-		}
-		if spec.Security == "reality" && ib.Reality == nil {
+		if spec.CertFile != "" && (ib.TLS == nil || ib.TLS.SelfSigned || ib.TLS.ServerName != spec.ServerName || ib.TLS.CertFile != spec.CertFile || ib.TLS.KeyFile != spec.KeyFile) {
 			continue
 		}
 		id := ib.ID
@@ -326,7 +325,7 @@ func (m *Manager) runQuickSetupContext(ctx context.Context, job *Job, domains *D
 	job.Set(0, "ok", "sing-box 已就绪")
 	var cert RegisteredDomain
 	if domain == "" {
-		job.Set(1, "ok", "使用 Reality，无需域名和证书")
+		job.Set(1, "ok", "使用 Hysteria2，无需域名和证书")
 	} else {
 		job.Set(1, "running", "正在检查域名证书…")
 		cert, err = domains.quickCertificateContext(ctx, domain, func(detail string) { job.Set(1, "running", detail) })
@@ -346,7 +345,8 @@ func (m *Manager) runQuickSetupContext(ctx context.Context, job *Job, domains *D
 		fail(3, err)
 		return
 	}
-	job.Set(3, "ok", protocolStack("vless", "tcp", quickInboundSpec(domain, cert).Security, true, false))
+	spec := quickInboundSpec(domain, cert)
+	job.Set(3, "ok", protocolStack(spec.Protocol, spec.Network, spec.Security, false, false))
 	if canceled() {
 		return
 	}

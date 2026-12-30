@@ -8,8 +8,9 @@ import (
 
 func managedQuickTemplate(ib *nativeInbound) bool {
 	return ib.Enable && ib.BoundTo == "" && ib.AutoExitOrder == 0 &&
-		strings.HasPrefix(ib.Remark, "Miku 一键 · ") && ib.Protocol == "vless" && ib.netOrTCP() == "tcp" &&
-		len(ib.Clients) == 1 && ib.Clients[0].Enable && ib.Clients[0].BoundTo == "" && ib.Clients[0].Flow == "xtls-rprx-vision"
+		strings.HasPrefix(ib.Remark, "Miku 一键 · ") &&
+		((isRelayProtocol(ib.Protocol) && ib.netOrTCP() == "udp") || (ib.Protocol == "vless" && ib.netOrTCP() == "tcp")) &&
+		len(ib.Clients) == 1 && ib.Clients[0].Enable && ib.Clients[0].BoundTo == ""
 }
 
 // Reuse the automatically managed family when changing a quick-setup domain.
@@ -26,7 +27,11 @@ func retargetQuickFamily(store *nativeStore, templateID int, spec NewInboundSpec
 		}
 	}
 	for _, ib := range family {
+		ib.Protocol, ib.Network = spec.Protocol, spec.Network
 		ib.Security, ib.TLS, ib.Reality = spec.Security, tls, reality
+		for i := range ib.Clients {
+			ib.Clients[i].Flow = ""
+		}
 	}
 	tpl.Remark = spec.Remark
 	return len(family)
