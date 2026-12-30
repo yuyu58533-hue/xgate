@@ -46,6 +46,10 @@ func parseSubscriptionNode(raw string) (subscriptionNode, error) {
 			return n, fmt.Errorf("节点链接无法解析")
 		}
 		n.Protocol = strings.ToLower(u.Scheme)
+		if n.Protocol == "naive+https" || n.Protocol == "naive+http" {
+			n.Protocol = "naive"
+			n.Security = "tls"
+		}
 		if n.Protocol == "socks" || n.Protocol == "sock5" {
 			n.Protocol = "socks5"
 		}
@@ -269,6 +273,12 @@ func (n subscriptionNode) clashProxy() (map[string]any, error) {
 		v["udp"] = true
 		v["udp-relay-mode"] = "native"
 		v["congestion-controller"] = "bbr"
+	case "naive":
+		v["username"] = n.Username
+		v["password"] = n.Password
+		v["udp"] = true
+		v["quic"] = true
+		v["congestion-controller"] = "bbr"
 	case "ss":
 		v["password"] = n.Password
 		v["cipher"] = n.Cipher
@@ -281,7 +291,7 @@ func (n subscriptionNode) clashProxy() (map[string]any, error) {
 	}
 	if n.Security != "none" {
 		v["tls"] = true
-		if n.Protocol == "trojan" || n.Protocol == "http" || n.Protocol == "socks5" || n.Protocol == "hysteria2" || n.Protocol == "tuic" {
+		if n.Protocol == "trojan" || n.Protocol == "http" || n.Protocol == "socks5" || n.Protocol == "hysteria2" || n.Protocol == "tuic" || n.Protocol == "naive" {
 			v["sni"] = n.ServerName
 		} else {
 			v["servername"] = n.ServerName
@@ -349,6 +359,11 @@ func (n subscriptionNode) singBoxProxy() (map[string]any, error) {
 		v["password"] = n.Password
 		v["congestion_control"] = "bbr"
 		v["udp_relay_mode"] = "native"
+	case "naive":
+		v["username"] = n.Username
+		v["password"] = n.Password
+		v["quic"] = true
+		v["congestion_control"] = "bbr"
 	case "ss":
 		v["password"] = n.Password
 		v["method"] = n.Cipher

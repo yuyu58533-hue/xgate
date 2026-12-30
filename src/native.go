@@ -717,6 +717,8 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 		nq := url.Values{}
 		nq.Set("security", "tls")
 		nq.Set("alpn", "h3")
+		nq.Set("quic", "true")
+		nq.Set("congestion_control", "bbr")
 		if ib.TLS != nil && ib.TLS.ServerName != "" {
 			nq.Set("sni", ib.TLS.ServerName)
 		}
