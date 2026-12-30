@@ -46,7 +46,7 @@ func parseSubscriptionNode(raw string) (subscriptionNode, error) {
 			return n, fmt.Errorf("节点链接无法解析")
 		}
 		n.Protocol = strings.ToLower(u.Scheme)
-		if n.Protocol == "naive+https" || n.Protocol == "naive+http" {
+		if n.Protocol == "naive+https" || n.Protocol == "naive+http" || n.Protocol == "naive+quic" {
 			n.Protocol = "naive"
 			n.Security = "tls"
 		}

@@ -173,7 +173,7 @@ func TestQuickSetupReusesCertificateWithoutChangingManagementOrigin(t *testing.T
 	ib := &nativeInbound{ID: 1, Port: 30001, Protocol: spec.Protocol, Network: spec.Network, Security: spec.Security, TLS: tls}
 	client := nativeClient{ID: fixtureUUID, Enable: true, Flow: normalized.Flow}
 	u, err := url.Parse(shareLink(ib, client, "192.0.2.1"))
-	if err != nil || u.Scheme != "naive+https" || u.Query().Get("sni") != entry.Domain {
+	if err != nil || u.Scheme != "naive+quic" || u.Query().Get("sni") != entry.Domain {
 		t.Fatal("wrong domain sharing parameters", u, err)
 	}
 	// A simultaneous domain operation must return promptly, not overlap issuance.

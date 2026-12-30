@@ -50,7 +50,7 @@ func TestNaiveInboundRelayConfig(t *testing.T) {
 		t.Fatalf("naive 未绑出口应走 8500 上游: %v", rules)
 	}
 	link := shareLink(ib, ib.Clients[0], "203.0.113.1")
-	if !strings.HasPrefix(link, "naive+https://naive-user:0123456789abcdef@203.0.113.1:8445?") ||
+	if !strings.HasPrefix(link, "naive+quic://naive-user:0123456789abcdef@203.0.113.1:8445?") ||
 		!strings.Contains(link, "alpn=h3") || !strings.Contains(link, "insecure=1") ||
 		!strings.Contains(link, "pinSHA256=abcd") || !strings.Contains(link, "sni=example.com") {
 		t.Fatalf("naive 链接不对: %s", link)

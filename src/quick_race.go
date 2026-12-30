@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"sort"
 	"sync"
 	"time"
@@ -338,6 +339,7 @@ func (m *Manager) runExitRace(job *Job, targets []quickTarget, templateID int, o
 			if result.err != nil || plan.kept == len(plan.steps) || ctx.Err() != nil {
 				if result.err != nil {
 					plan.lastError = firstLine(result.err.Error())
+					log.Printf("一键候选失败 %s %s: %v", a.code, a.tunnel.Node.HostName, result.err)
 				}
 				discard(a)
 				continue

@@ -710,7 +710,7 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 		return fmt.Sprintf("hysteria2://%s@%s:%d?%s#%s", url.User(c.Password).String(), addressHost, ib.Port, hq.Encode(), frag)
 	}
 	if ib.Protocol == "naive" {
-		// Naive h3 专版链接：naive+https，username 用客户端 Email。
+		// Naive h3 专版链接：naive+quic，username 用客户端 Email。
 		// 自签证书带 insecure + pinSHA256（同 Hy2 写法）；注意
 		// Naive 客户端按浏览器规则拒收超长有效期的自签证书，
 		// 正式域名证书最稳。
@@ -728,7 +728,7 @@ func shareLink(ib *nativeInbound, c nativeClient, host string) string {
 				nq.Set("pinSHA256", ib.TLS.CertSha256)
 			}
 		}
-		return fmt.Sprintf("naive+https://%s:%s@%s:%d?%s#%s", url.QueryEscape(c.Email), url.QueryEscape(c.Password), addressHost, ib.Port, nq.Encode(), frag)
+		return fmt.Sprintf("naive+quic://%s:%s@%s:%d?%s#%s", url.QueryEscape(c.Email), url.QueryEscape(c.Password), addressHost, ib.Port, nq.Encode(), frag)
 	}
 	if ib.Protocol == "tuic" {
 		tq := url.Values{}
