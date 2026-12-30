@@ -157,7 +157,7 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 			if ib.Security != "tls" || ib.TLS == nil {
 				return nil, fmt.Errorf("节点 %s：%s 必须配 TLS 证书", ib.Remark, ib.Protocol)
 			}
-			in := map[string]any{"type": ib.Protocol, "tag": ib.tag(), "listen": "0.0.0.0", "listen_port": ib.Port,
+			in := map[string]any{"type": ib.Protocol, "tag": ib.tag(), "listen": "::", "listen_port": ib.Port,
 				"tls": map[string]any{"enabled": true, "server_name": ib.TLS.ServerName, "certificate_path": ib.TLS.CertFile, "key_path": ib.TLS.KeyFile}}
 			users := []any{}
 			for _, client := range ib.Clients {
@@ -217,7 +217,7 @@ func buildSingBoxConfig(inbounds []*nativeInbound, tunnels []*Tunnel) (map[strin
 		if ib.netOrTCP() == "xhttp" {
 			return nil, fmt.Errorf("节点 %s 使用 XHTTP，sing-box 不支持此传输，请改用 ws/grpc/tcp 或 Naive h3", ib.Remark)
 		}
-		in := map[string]any{"type": ib.Protocol, "tag": ib.tag(), "listen": "0.0.0.0", "listen_port": ib.Port}
+		in := map[string]any{"type": ib.Protocol, "tag": ib.tag(), "listen": "::", "listen_port": ib.Port}
 		users := []any{}
 		for _, client := range ib.Clients {
 			if !client.Enable {
